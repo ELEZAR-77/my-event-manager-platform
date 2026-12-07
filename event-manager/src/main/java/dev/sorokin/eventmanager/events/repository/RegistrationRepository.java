@@ -24,4 +24,11 @@ public interface RegistrationRepository extends JpaRepository<RegistrationEntity
                         where r.user.id = :userId
         """)
     List<Long> findEventIdsByUserId(@Param("userId") Long userId);
+
+    @Query("""
+    SELECT r.user.id
+        from RegistrationEntity r
+            where r.event.id = :eventId
+    """)
+    List<Long> findSubscribersByEventId(@Param("eventId") Long eventId);
 }

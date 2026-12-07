@@ -1,6 +1,5 @@
 package dev.sorokin.eventnotificator;
 
-import dev.sorokin.kafka.EventChangeKafkaMessage;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
