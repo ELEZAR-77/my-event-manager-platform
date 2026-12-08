@@ -1,12 +1,20 @@
 package dev.sorokin.eventnotificator.notification;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
 @Table(name = "notification_event_payloads")
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
 public class NotificationEventPayloadEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

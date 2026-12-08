@@ -46,6 +46,41 @@ public class EventChangeKafkaMessage {
         return changes;
     }
 
+    public void setMessageId(UUID messageId) {
+        this.messageId = messageId;
+    }
+
+    public void setEventType(String eventType) {
+        this.eventType = eventType;
+    }
+
+    public void setEventId(Long eventId) {
+        this.eventId = eventId;
+    }
+
+    public void setOccurredAt(LocalDateTime occurredAt) {
+        this.occurredAt = occurredAt;
+    }
+
+    public void setOwnerId(Long ownerId) {
+        this.ownerId = ownerId;
+    }
+
+    public void setChangedById(Long changedById) {
+        this.changedById = changedById;
+    }
+
+    public void setSubscribers(List<Long> subscribers) {
+        this.subscribers = subscribers;
+    }
+
+    public void setChanges(List<ChangeItem> changes) {
+        this.changes = changes;
+    }
+
+    public EventChangeKafkaMessage() {
+    }
+
     public EventChangeKafkaMessage(UUID messageId, String eventType, Long eventId, LocalDateTime occurredAt, Long ownerId, Long changedById, List<Long> subscribers, List<ChangeItem> changes) {
         this.messageId = messageId;
         this.eventType = eventType;
@@ -55,5 +90,19 @@ public class EventChangeKafkaMessage {
         this.changedById = changedById;
         this.subscribers = subscribers;
         this.changes = changes;
+    }
+
+    @Override
+    public String toString() {
+        return "EventChangeKafkaMessage{" +
+                "messageId=" + messageId +
+                ", eventType='" + eventType + '\'' +
+                ", eventId=" + eventId +
+                ", occurredAt=" + occurredAt +
+                ", ownerId=" + ownerId +
+                ", changedById=" + changedById +
+                ", subscribers=" + subscribers +
+                ", changes=" + changes +
+                '}';
     }
 }

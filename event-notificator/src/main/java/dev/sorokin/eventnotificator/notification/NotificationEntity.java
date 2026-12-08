@@ -1,11 +1,17 @@
 package dev.sorokin.eventnotificator.notification;
 
 import jakarta.persistence.*;
+import lombok.*;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "notifications")
+@AllArgsConstructor
+@NoArgsConstructor
+@Getter
+@Setter
 public class NotificationEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
