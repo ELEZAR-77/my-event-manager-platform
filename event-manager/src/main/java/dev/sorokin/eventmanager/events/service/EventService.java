@@ -2,6 +2,7 @@ package dev.sorokin.eventmanager.events.service;
 
 import dev.sorokin.eventmanager.events.dto.EventCreateRequestDto;
 import dev.sorokin.eventmanager.events.dto.EventFilterRequestDto;
+import dev.sorokin.eventmanager.events.dto.EventSubscriberProjection;
 import dev.sorokin.eventmanager.events.dto.EventUpdateRequestDto;
 import dev.sorokin.eventmanager.events.enity.Event;
 import dev.sorokin.eventmanager.events.enity.EventEntity;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -99,7 +101,10 @@ public class EventService {
     @Transactional
     public boolean startExpiredEvents(LocalDateTime now, int pageSize) {
         // Теперь тут будет только 0-я страница, железно
-        List<EventEntity> events = eventRepository.findEventsToStart(now, PageRequest.of(0, pageSize));
+        List<EventEntity> events = eventRepository.findEventsToStart(
+                now,
+                PageRequest.of(0, pageSize)
+        );
 
         if (events.isEmpty()) {
             return false;
@@ -109,7 +114,45 @@ public class EventService {
             event.setEventStatus(EventStatus.STARTED);
         }
 
-        eventRepository.saveAll(events);
+        List<EventSubscriberProjection> subscriberRows =
+                registrationRepository.findSubscribersByEventIds(events.stream()
+                        .map(EventEntity::getId)
+                        .toList()
+                );
+
+        Map<Long, List<Long>> subscribersByEventId = subscriberRows.stream()
+                        .collect(Collectors.groupingBy(
+                                EventSubscriberProjection::getEventId,
+                                Collectors.mapping(
+                                        EventSubscriberProjection::getSubscriberId,
+                                        Collectors.toList()
+                                )
+                        ));
+
+        events.forEach(event -> {
+            event.setEventStatus(EventStatus.STARTED);
+
+
+            EventChangeKafkaMessage message = new EventChangeKafkaMessage(
+                    UUID.randomUUID(),
+                    event.getEventStatus().name(),
+                    event.getId(),
+                    now,
+                    event.getOwner().getId(),
+                    null,
+                    subscribersByEventId.get(event.getId()) == null ?
+                            List.of() :
+                            subscribersByEventId.get(event.getId()),
+                    List.of(new ChangeItem(
+                            "eventStatus",
+                            EventStatus.WAIT_START,
+                            event.getEventStatus()
+                    ))
+            );
+
+            eventMessageSender.sendEvent(message);
+        });
+
         return true;
     }
 
