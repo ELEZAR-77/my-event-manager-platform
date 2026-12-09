@@ -38,4 +38,13 @@ public class ChangeItem {
         this.oldValue = oldValue;
         this.newValue = newValue;
     }
+
+    @Override
+    public String toString() {
+        return "ChangeItem{" +
+                "field='" + field + '\'' +
+                ", oldValue=" + oldValue +
+                ", newValue=" + newValue +
+                '}';
+    }
 }

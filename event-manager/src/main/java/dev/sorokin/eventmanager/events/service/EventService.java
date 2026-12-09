@@ -135,8 +135,9 @@ public class EventService {
 
             EventChangeKafkaMessage message = new EventChangeKafkaMessage(
                     UUID.randomUUID(),
-                    event.getEventStatus().name(),
+                    EventStatus.EVENT_UPDATED.name(),
                     event.getId(),
+                    event.getName(),
                     now,
                     event.getOwner().getId(),
                     null,
@@ -161,20 +162,55 @@ public class EventService {
 
         List<EventEntity> events = eventRepository.findStartedEvents(now, PageRequest.of(page, pageSize));
 
-
         if (events.isEmpty()) {
             return 0;
         }
+
+
+        List<EventSubscriberProjection> subscriberRows =
+                registrationRepository.findSubscribersByEventIds(events.stream()
+                        .map(EventEntity::getId)
+                        .toList()
+                );
+
+        Map<Long, List<Long>> subscribersByEventId = subscriberRows.stream()
+                .collect(Collectors.groupingBy(
+                        EventSubscriberProjection::getEventId,
+                        Collectors.mapping(
+                                EventSubscriberProjection::getSubscriberId,
+                                Collectors.toList()
+                        )
+                ));
 
         for (EventEntity event : events) {
             if (!now.isBefore(event.getStartAt()
                     .plusMinutes(event.getDurationMinutes()))
             ) {
                 event.setEventStatus(EventStatus.FINISHED);
+
+                EventChangeKafkaMessage message = new EventChangeKafkaMessage(
+                        UUID.randomUUID(),
+                        EventStatus.EVENT_UPDATED.name(),
+                        event.getId(),
+                        event.getName(),
+                        now,
+                        event.getOwner().getId(),
+                        null,
+                        subscribersByEventId.get(event.getId()) == null ?
+                                List.of() :
+                                subscribersByEventId.get(event.getId()),
+                        List.of(new ChangeItem(
+                                "eventStatus",
+                                EventStatus.STARTED,
+                                event.getEventStatus()
+                        ))
+                );
+
+
+                eventMessageSender.sendEvent(message);
             }
         }
 
-        eventRepository.saveAll(events);
         return events.size();
     }
 
@@ -182,23 +218,45 @@ public class EventService {
     public void eventCancel(Long eventId) {
 
         var event = findByIdOrThrow(eventId);
-        var owner = userService.getCurrentAuthenticateUserEntity();
+        var currentUser = userService.getCurrentAuthenticateUserEntity();
 
         switch (event.getEventStatus()){
             case EventStatus.STARTED:
-                log.error("The event has already started: user login={}, event id{}", owner.getLogin(), eventId);
+                log.error("The event has already started: user login={}, event id{}", currentUser.getLogin(), eventId);
                 throw new EventStatusException("The event already start!");
 
             case EventStatus.CANCELLED:
-                log.error("The event has already been cancelled: User login={}, event id={} ", owner.getLogin(), eventId);
+                log.error("The event has already been cancelled: User login={}, event id={} ", currentUser.getLogin(), eventId);
                 throw new EventStatusException("The event has been cancelled");
 
             case EventStatus.FINISHED:
-                log.error("The event has been finished: user login={}, event id={} ", owner.getLogin(), eventId);
+                log.error("The event has been finished: user login={}, event id={} ", currentUser.getLogin(), eventId);
                 throw new EventStatusException("The event has been finished");
 
             case EventStatus.WAIT_START:
                 event.setEventStatus(EventStatus.CANCELLED);
+
+                List<Long> subscribers = registrationRepository.findSubscribersByEventId(eventId);
+
+                log.info("Current userId: {}", currentUser.getId());
+
+                EventChangeKafkaMessage message = new EventChangeKafkaMessage(
+                        UUID.randomUUID(),
+                        EventStatus.EVENT_UPDATED.name(),
+                        event.getId(),
+                        event.getName(),
+                        LocalDateTime.now(),
+                        event.getOwner().getId(), // ownerId
+                        currentUser.getId(), // changedBy
+                        subscribers,
+                        List.of(new ChangeItem(
+                                "eventStatus",
+                                EventStatus.WAIT_START,
+                                event.getEventStatus()
+                        ))
+                );
+
+                eventMessageSender.sendEvent(message);
         }
     }
 
@@ -263,21 +321,6 @@ public class EventService {
         );
 
         addChange(changes, "cost",
-                eventToUpdate.getName(),
-                updateRequestDto.name()
-        );
-
-        addChange(changes, "maxPlaces",
-                eventToUpdate.getMaxPlaces(),
-                updateRequestDto.maxPlaces()
-        );
-
-        addChange(changes, "startsAt",
-                eventToUpdate.getStartAt(),
-                updateRequestDto.date()
-        );
-
-        addChange(changes, "cost",
                 eventToUpdate.getCost(),
                 updateRequestDto.cost()
         );
@@ -308,8 +351,9 @@ public class EventService {
 
         eventMessageSender.sendEvent(new EventChangeKafkaMessage(
                 UUID.randomUUID(),
-                event.eventStatus(),
+                EventStatus.EVENT_UPDATED.name(),
                 event.id(),
+                event.name(),
                 LocalDateTime.now(),
                 event.ownerId(),
                 userService.getCurrentAuthenticateUserEntity().getId(),

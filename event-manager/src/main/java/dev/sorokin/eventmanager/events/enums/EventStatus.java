@@ -4,5 +4,6 @@ public enum EventStatus {
     WAIT_START,
     STARTED,
     FINISHED,
-    CANCELLED
+    CANCELLED,
+    EVENT_UPDATED
 }

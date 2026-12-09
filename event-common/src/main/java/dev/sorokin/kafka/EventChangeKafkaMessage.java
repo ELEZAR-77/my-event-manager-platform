@@ -8,6 +8,7 @@ public class EventChangeKafkaMessage {
     private UUID messageId;
     private String eventType;
     private Long eventId;
+    private String eventName;
     private LocalDateTime occurredAt;
     private Long ownerId;
     private Long changedById;
@@ -24,6 +25,10 @@ public class EventChangeKafkaMessage {
 
     public Long getEventId() {
         return eventId;
+    }
+
+    public String getEventName() {
+        return eventName;
     }
 
     public LocalDateTime getOccurredAt() {
@@ -58,6 +63,10 @@ public class EventChangeKafkaMessage {
         this.eventId = eventId;
     }
 
+    public void setEventName(String eventName) {
+        this.eventName = eventName;
+    }
+
     public void setOccurredAt(LocalDateTime occurredAt) {
         this.occurredAt = occurredAt;
     }
@@ -81,10 +90,11 @@ public class EventChangeKafkaMessage {
     public EventChangeKafkaMessage() {
     }
 
-    public EventChangeKafkaMessage(UUID messageId, String eventType, Long eventId, LocalDateTime occurredAt, Long ownerId, Long changedById, List<Long> subscribers, List<ChangeItem> changes) {
+    public EventChangeKafkaMessage(UUID messageId, String eventType, Long eventId, String eventName, LocalDateTime occurredAt, Long ownerId, Long changedById, List<Long> subscribers, List<ChangeItem> changes) {
         this.messageId = messageId;
         this.eventType = eventType;
         this.eventId = eventId;
+        this.eventName = eventName;
         this.occurredAt = occurredAt;
         this.ownerId = ownerId;
         this.changedById = changedById;
