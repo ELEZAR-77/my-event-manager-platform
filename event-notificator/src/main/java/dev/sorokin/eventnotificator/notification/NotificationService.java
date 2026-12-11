@@ -7,6 +7,7 @@ import dev.sorokin.eventnotificator.notification.repository.NotificationReposito
 import dev.sorokin.kafka.EventChangeKafkaMessage;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,5 +68,14 @@ public class NotificationService {
                 .toList();
 
         notificationRepository.saveAll(notifications);
+    }
+
+    public List<NotificationEntity> getUndreadNotifications() {
+        Long userId = (Long) SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getPrincipal();
+
+        return notificationRepository.findAllByUserIdAndIsReadFalse(userId);
     }
 }

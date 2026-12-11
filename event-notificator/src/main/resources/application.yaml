@@ -36,6 +36,10 @@ logging:
     root: INFO
     org.springframework.web: INFO
 
+jwt:
+  secret-key: GMJTuiw5q4V4Y4jHn1TdyixIdPp1UjEXrRNaEqdE0dZ
+  lifetime: 86400000
+
 springdoc:
   swagger-ui:
     path: /swagger-ui/index.html

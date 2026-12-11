@@ -1,5 +1,6 @@
 package dev.sorokin.eventmanager.security.jwt;
 
+import dev.sorokin.eventmanager.security.details.CustomUserDetails;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -29,6 +30,7 @@ public class JwtTokenManager {
         return  Jwts
                 .builder()
                 .subject(authentication.getName())
+                .claim("userId", ((CustomUserDetails) authentication.getPrincipal()).getId())
                 .claim("authorities", authentication.getAuthorities())
                 .signWith(secretKey)
                 .issuedAt(new Date())
