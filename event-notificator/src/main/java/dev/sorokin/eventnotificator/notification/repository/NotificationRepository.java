@@ -3,8 +3,10 @@ package dev.sorokin.eventnotificator.notification.repository;
 import dev.sorokin.eventnotificator.notification.NotificationEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -16,4 +18,14 @@ public interface NotificationRepository extends JpaRepository<NotificationEntity
                     and n.isRead = false
     """)
     List<NotificationEntity> findAllByUserIdAndIsReadFalse(Long userId);
+
+    @Query("""
+        SELECT n from NotificationEntity n
+            where n.userId = :userId
+                and n.id IN :notificationIds
+    """)
+    List<NotificationEntity> findAllByNotificationIdsAndUserId(
+            @Param("notificationIds") Collection<Long> notificationIds,
+            @Param("userId") Long userId
+    );
 }

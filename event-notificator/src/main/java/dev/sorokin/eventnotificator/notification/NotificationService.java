@@ -2,18 +2,24 @@ package dev.sorokin.eventnotificator.notification;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.sorokin.eventnotificator.notification.dto.MarkNotificationsAsReadRequest;
+import dev.sorokin.eventnotificator.notification.dto.NotificationResponse;
+import dev.sorokin.eventnotificator.notification.mapper.NotificationMapper;
 import dev.sorokin.eventnotificator.notification.repository.NotificationEventPayloadRepository;
 import dev.sorokin.eventnotificator.notification.repository.NotificationRepository;
 import dev.sorokin.kafka.EventChangeKafkaMessage;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
@@ -21,6 +27,7 @@ public class NotificationService {
     private final NotificationEventPayloadRepository notificationEventPayloadRepository;
     private final NotificationRepository notificationRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final NotificationMapper notificationMapper;
 
     @Transactional
     public void createNotificationEvent(EventChangeKafkaMessage message) {
@@ -70,12 +77,54 @@ public class NotificationService {
         notificationRepository.saveAll(notifications);
     }
 
-    public List<NotificationEntity> getUndreadNotifications() {
+    public List<NotificationResponse> getUndreadNotifications() {
         Long userId = (Long) SecurityContextHolder
                 .getContext()
                 .getAuthentication()
                 .getPrincipal();
 
-        return notificationRepository.findAllByUserIdAndIsReadFalse(userId);
+
+        List<NotificationEntity> entity = notificationRepository.findAllByUserIdAndIsReadFalse(userId);
+
+        return entity
+                .stream()
+                .map(instance -> notificationMapper.entityToDto(instance, "Событие было изменено"))
+                .toList();
+    }
+
+    @Transactional
+    public String markNotificationsAsRead(MarkNotificationsAsReadRequest request) {
+        Long userId = (Long) SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getPrincipal();
+
+        if (request.notificationIds().isEmpty()) {
+            return "Вы не пометили ни одну нотификацию для прочтения";
+        }
+
+        List<NotificationEntity> notifications = notificationRepository.findAllByNotificationIdsAndUserId(request.notificationIds(), userId);
+
+        if (notifications.isEmpty()) {
+            return "Уведомления не найдены";
+        }
+
+        int updateCount = 0;
+        LocalDateTime now = LocalDateTime.now();
+
+        for (NotificationEntity notification : notifications) {
+            if (!notification.isRead()) {
+                notification.setRead(true);
+                notification.setReadAt(now);
+                updateCount++;
+            }
+        }
+
+        if (updateCount == 0) {
+            return "Все выбранные уведомления уже прочитаны";
+        }
+
+
+        return "Нотификации успешно помечены как прочитанные";
     }
 }

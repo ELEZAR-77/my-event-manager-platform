@@ -1,5 +1,7 @@
 package dev.sorokin.eventnotificator.security;
 
+import dev.sorokin.eventnotificator.security.handlers.CustomAccessDeniedHandler;
+import dev.sorokin.eventnotificator.security.handlers.CustomAuthenticationEntryPointHandler;
 import dev.sorokin.eventnotificator.security.jwt.JwtTokenFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +18,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    private final CustomAccessDeniedHandler customAccessDeniedHandler;
+    private final CustomAuthenticationEntryPointHandler customAuthenticationEntryPointHandler;
     private final JwtTokenFilter jwtTokenFilter;
 
     @Bean
@@ -32,6 +36,10 @@ public class SecurityConfig {
                                 "/v3/api-docs/**"
                         ).permitAll()
                         .anyRequest().authenticated()
+                )
+                .exceptionHandling( handler ->
+                        handler.accessDeniedHandler(customAccessDeniedHandler)
+                                .authenticationEntryPoint(customAuthenticationEntryPointHandler)
                 )
                 .addFilterBefore(
                         jwtTokenFilter,
