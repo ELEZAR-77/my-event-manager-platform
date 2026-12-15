@@ -36,11 +36,14 @@ public class RegistrationService {
 
     @Transactional
     public void createRegistration(Long eventId) {
+        log.info("1. Registration method started");
 
         var user = userService.getCurrentAuthenticateUserEntity();
         Long userId = user.getId();
 
         var event = eventService.findByIdOrThrow(eventId);
+
+        log.info("2. User and event loaded");
 
         if (registrationRepository.existsByEventIdAndUserId(eventId, userId)) {
             log.warn("User {} - already registered", user.getLogin());
@@ -54,6 +57,8 @@ public class RegistrationService {
         if (event.getOwner().getId().equals(userId)) {
             throw new EventOwnerRegistrationException("The owner cannot register for their own event.");
         }
+
+        log.info("3. All checks passed");
 
         switch (event.getEventStatus()){
             case EventStatus.STARTED:
@@ -75,10 +80,13 @@ public class RegistrationService {
                         user,
                         LocalDateTime.now()
                 );
+                log.info("4. Before save");
 
 
                 event.setOccupiedPlaces(event.getOccupiedPlaces() + 1);
                 registrationRepository.save(registrationToSave);
+
+                log.info("5. After save");
                 log.info("Registration successful");
         }
     }

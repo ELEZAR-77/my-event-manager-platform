@@ -15,3 +15,9 @@ databaseChangeLog:
       file: db/changelog/changesets/0007-add-table-registrations.yaml
   - include:
       file: db/changelog/changesets/0008-add-column-cost-to-events.yaml
+  - include:
+      file: db/changelog/changesets/0009-create-notification-event-payloads.yaml
+  - include:
+      file: db/changelog/changesets/0010-create-notifications.yaml
+  - include:
+      file: db/changelog/changesets/0011-add-column-to-notification-event-payloads.yaml
