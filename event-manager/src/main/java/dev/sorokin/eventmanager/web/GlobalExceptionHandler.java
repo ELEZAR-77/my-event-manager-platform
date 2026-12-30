@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.nio.file.AccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -374,6 +375,38 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT)
                 .body(new ServerErrorResponse(
                         "Events Date Conflict Exception",
+                        e.getMessage(),
+                        LocalDateTime.now()
+                ));
+    }
+
+    @ExceptionHandler(ExecutionException.class)
+    public ResponseEntity<ServerErrorResponse> executionException(
+            ExecutionException e
+    ) {
+
+        log.error("Got Execution Exception! {}", e.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_GATEWAY)
+                .body(new ServerErrorResponse(
+                        "Execution Exception Exception",
+                        e.getMessage(),
+                        LocalDateTime.now()
+                ));
+    }
+
+    @ExceptionHandler(InterruptedException.class)
+    public ResponseEntity<ServerErrorResponse> executionException(
+            InterruptedException e
+    ) {
+
+        log.error("Got Interrupted Exception! {}", e.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ServerErrorResponse(
+                        "Execution Exception Exception",
                         e.getMessage(),
                         LocalDateTime.now()
                 ));

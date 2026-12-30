@@ -1,0 +1,56 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-notification-event-payloads
+      author: OMAR
+      changes:
+        - createTable:
+            tableName: notification_event_payloads
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_notification_event_payloads
+                    nullable: false
+
+              - column:
+                  name: message_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_notification_event_payloads_message_id
+
+              - column:
+                  name: event_type
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: event_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: occurred_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: owner_id
+                  type: BIGINT
+
+              - column:
+                  name: change_by_id
+                  type: BIGINT
+
+              - column:
+                  name: payload_json
+                  type: JSONB
+                  constraints:
+                    nullable: false
