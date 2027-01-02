@@ -17,6 +17,7 @@ import dev.sorokin.eventmanager.exceptions.InvalidEventDataException;
 import dev.sorokin.eventmanager.kafka.EventMessageSender;
 import dev.sorokin.eventmanager.location.entity.LocationEntity;
 import dev.sorokin.eventmanager.location.repository.LocationRepository;
+import dev.sorokin.eventmanager.redis.EventsCacheEvictionEvent;
 import dev.sorokin.eventmanager.user.entity.UserEntity;
 import dev.sorokin.eventmanager.user.serivce.UserService;
 import dev.sorokin.kafka.ChangeItem;
@@ -25,6 +26,12 @@ import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,7 +52,13 @@ public class EventService {
     private final UserService userService;
     private final EventMessageSender eventMessageSender;
     private final RegistrationRepository registrationRepository;
+    private final OwnerCacheService ownerCacheService;
+    private final ApplicationEventPublisher eventPublisher;
 
+    @CacheEvict(
+            value = {"events-list", "events-by-owner"},
+            allEntries = true
+    )
     public Event createEvent(EventCreateRequestDto request) {
 
         if (eventRepository.existsByName(request.name())) {
@@ -154,6 +167,16 @@ public class EventService {
             eventMessageSender.sendEvent(message);
         });
 
+        List<Long> eventIds = events
+                .stream()
+                .map(EventEntity::getId)
+                .toList();
+
+        // публикую событие на инвалидацию мероприятий
+        eventPublisher.publishEvent(
+                new EventsCacheEvictionEvent(eventIds)
+        );
+
         return true;
     }
 
@@ -206,14 +229,38 @@ public class EventService {
                         ))
                 );
 
+                List<Long> eventIds = events
+                        .stream()
+                        .map(EventEntity::getId)
+                        .toList();
+
+                // публикую событие на инвалидацию мероприятий
+                eventPublisher.publishEvent(
+                        new EventsCacheEvictionEvent(eventIds)
+                );
 
                 eventMessageSender.sendEvent(message);
             }
         }
 
+        List<Long> eventIds = events
+                .stream()
+                .map(EventEntity::getId)
+                .toList();
+
+        // публикую событие на инвалидацию мероприятий
+        eventPublisher.publishEvent(
+                new EventsCacheEvictionEvent(eventIds)
+        );
+
         return events.size();
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = "events-by-id", key = "#eventId"),
+            @CacheEvict(value = "events-list", allEntries = true),
+            @CacheEvict(value = "events-by-owner", allEntries = true)
+    })
     @Transactional
     public void eventCancel(Long eventId) {
 
@@ -261,12 +308,21 @@ public class EventService {
     }
 
     // Относится только к эндпоинту GetMapping
+    @Cacheable(
+            value = "events-by-id",
+            key = "#eventId"
+    )
     public Event getEventById(Long eventId) {
         var event = findByIdOrThrow(eventId);
 
         return eventMapper.entityToDomain(event);
     }
 
+    @Caching(evict = {
+            @CacheEvict(value = "events-by-id", key = "#eventId"),
+            @CacheEvict(value = "events-list", allEntries = true),
+            @CacheEvict(value = "events-by-owner", allEntries = true)
+    })
     @Transactional
     public Event updateEvent(
             Long eventId,
@@ -364,6 +420,10 @@ public class EventService {
         return event;
     }
 
+    @Cacheable(
+            value = "events-list",
+            key = "#filterRequestDto"
+    )
     public List<Event> searchEvents(EventFilterRequestDto filterRequestDto) {
 
         validateRange(filterRequestDto.placesMin(), filterRequestDto.placesMax(), "places");
@@ -385,6 +445,13 @@ public class EventService {
                     .stream()
                     .map(eventMapper::entityToDomain)
                     .toList();
+    }
+
+    public List<Event> getOwnerEvents() {
+
+        Long ownerId = userService.getCurrentAuthenticateUserEntity().getId();
+
+        return ownerCacheService.getOwnerEventsByOwnerId(ownerId);
     }
 
     public EventEntity findByIdOrThrow(Long eventId) {
@@ -414,21 +481,6 @@ public class EventService {
         return eventRepository.findByIdForUpdate(eventId).orElseThrow(
                 () -> new EntityNotFoundException("Event with id: %s not found".formatted(eventId))
         );
-    }
-
-    public List<Event> getOwnerEvents() {
-
-        Long ownerId = userService.getCurrentAuthenticateUserEntity().getId();
-        var events = eventRepository.findCurrentUserEvents(ownerId)
-                .stream()
-                .map(eventMapper::entityToDomain)
-                .toList();
-
-        if (events.isEmpty()) {
-            throw new EntityNotFoundException("Events not found");
-        }
-
-        return events;
     }
 
     private List<EventEntity> getEventsByLocationId(Long locationId) {

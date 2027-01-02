@@ -12,12 +12,18 @@ import dev.sorokin.eventmanager.location.entity.LocationEntity;
 import dev.sorokin.eventmanager.location.repository.LocationRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LocationService {
@@ -26,6 +32,10 @@ public class LocationService {
     private final LocationRepository locationRepository;
     private final LocationMapper locationMapper;
 
+    @CacheEvict(
+            value = {"locations-list"},
+            allEntries = true
+    )
     public Location createLocation(Location location) {
 
         if (locationRepository.existsByName(location.name())) {
@@ -43,14 +53,22 @@ public class LocationService {
     }
 
 
+    @Cacheable(
+            value = "locations-list",
+            key = "'all'"
+    )
     public List<Location> getAllLocations() {
-
-        return locationRepository.findAll()
+        List<LocationEntity> locations = locationRepository.findAll();
+        return locations
                 .stream()
                 .map(locationMapper::entityToDomain)
                 .toList();
     }
 
+    @CacheEvict(
+            value = {"locations-list", "locations-by-id"},
+            allEntries = true
+    )
     @Transactional
     public Location updateLocation(Long id, Location location) {
 
@@ -85,6 +103,10 @@ public class LocationService {
         return locationMapper.entityToDomain(entity);
     }
 
+    @Cacheable(
+            value = "locations-by-id",
+            key = "#id"
+    )
     public Location getLocationById(Long id) {
 
         var entity = locationRepository.findById(id).orElseThrow(
@@ -95,6 +117,10 @@ public class LocationService {
     }
 
 
+    @CacheEvict(
+            value = {"locations-list", "locations-by-id"},
+            allEntries = true
+    )
     public void deleteLocationById(Long id) {
 
         LocationEntity location = locationRepository.findById(id)
