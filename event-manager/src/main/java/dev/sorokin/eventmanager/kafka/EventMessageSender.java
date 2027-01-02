@@ -19,17 +19,6 @@ public class EventMessageSender {
 
 
     public void sendEvent(EventChangeKafkaMessage changeKafkaMessage) {
-//        log.info("Sending message: event={}", changeKafkaMessage);
-//
-//        CompletableFuture<SendResult<Long, EventChangeKafkaMessage>> result = kafkaTemplate.send(
-//                "event-topic",
-//                changeKafkaMessage.getEventId(),
-//                changeKafkaMessage
-//        );
-//
-//        result.thenAccept(
-//                sendResult -> log.info("Send successful"));
-
         try {
             SendResult<Long, EventChangeKafkaMessage> result = kafkaTemplate.send(
                     "event-topic",

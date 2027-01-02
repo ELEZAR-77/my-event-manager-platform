@@ -15,6 +15,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.common.errors.InvalidRegistrationException;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,10 @@ public class RegistrationService {
     private final EventMapper eventMapper;
 
 
+    @CacheEvict(
+            value = {"events-by-id", "events-list", "events-by-owner"},
+            allEntries = true
+    )
     @Transactional
     public void createRegistration(Long eventId) {
         log.info("1. Registration method started");
@@ -91,7 +96,10 @@ public class RegistrationService {
         }
     }
 
-
+    @CacheEvict(
+            value = {"events-by-id", "events-list", "events-by-owner"},
+            allEntries = true
+    )
     @Transactional
     public void cancelRegistration(Long eventId) {
 
